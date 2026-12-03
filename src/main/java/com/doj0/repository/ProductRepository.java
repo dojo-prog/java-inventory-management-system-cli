@@ -5,7 +5,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+import com.doj0.domain.enums.ProductCategory;
 import com.doj0.domain.model.Product;
+import com.doj0.specification.ProductSpecification;
 
 public class ProductRepository {
 
@@ -16,22 +18,46 @@ public class ProductRepository {
     }
 
     public List<Product> getAllProducts() {
-        return null;
+        return products.values().stream()
+            .toList();
+    }
+
+    public List<Product> getProductsByCategory(
+        ProductCategory pc
+    ) {
+        return products.values().stream()
+            .filter(ProductSpecification.belongsToCategory(pc))
+            .toList();
     }
 
     public List<Product> getLowStockProducts() {
-        return null; 
+        return products.values().stream()
+            .filter(ProductSpecification.isLowStock())
+            .toList();
     };
 
-    public Optional<Product> findProductBySku() {
-        return null;
+    public List<Product> getOutOfStockProducts() {
+        return products.values().stream()
+            .filter(ProductSpecification.isOutOfStock())
+            .toList();
     }
 
-    public Product save() {
-        return null;
+    public Optional<Product> findProductBySku(String sku) {
+        return Optional.ofNullable(products.get(sku));
     }
 
-    public Product delete() {
-        return null; 
+    public Product save(Product product) {
+        return products.put(product.getSku(), product);
+    }
+
+    public Product delete(String sku) {
+        return products.remove(sku); 
+    }
+
+    public boolean existsByName(String name) {
+        return products.values().stream()
+            .anyMatch(
+                ProductSpecification.nameExists(name)
+            );
     }
 }
