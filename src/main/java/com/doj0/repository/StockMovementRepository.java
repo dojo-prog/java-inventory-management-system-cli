@@ -50,4 +50,9 @@ public class StockMovementRepository {
     public StockMovement delete(String movementId) {
         return stockMovements.remove(movementId);
     }
+
+    public long getTotalCount() {
+        return stockMovements.values().stream()
+            .count();
+    }
 }
