@@ -54,10 +54,10 @@ public class ProductRepository {
         return products.remove(sku); 
     }
 
-    public boolean existsByName(String name) {
+    public boolean existsByNameAndCategory(String name, ProductCategory pc) {
         return products.values().stream()
             .anyMatch(
-                ProductSpecification.nameExists(name)
+                ProductSpecification.nameAndCategoryExists(name, pc)
             );
     }
 }

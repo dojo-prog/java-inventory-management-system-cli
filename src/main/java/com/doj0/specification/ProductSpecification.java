@@ -24,8 +24,12 @@ public class ProductSpecification {
             product.getCategory() == pc;
     }
 
-    public static Predicate<Product> nameExists(String name) {
+    public static Predicate<Product> nameAndCategoryExists(
+        String name, 
+        ProductCategory category
+    ) {
         return product ->
-            product.getName().equalsIgnoreCase(name);
+            product.getName().equalsIgnoreCase(name) &&
+            product.getCategory() == category;
     }
 }
