@@ -4,10 +4,13 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 import com.doj0.domain.enums.ProductCategory;
+import com.doj0.domain.enums.StockMovementType;
 import com.doj0.domain.model.Product;
+import com.doj0.dto.input.CreateMovementDto;
 import com.doj0.dto.input.CreateProductInputDto;
 import com.doj0.dto.input.UpdateProductInputDto;
 import com.doj0.exception.DuplicateProductException;
+import com.doj0.exception.InsufficientStockException;
 import com.doj0.exception.ProductNotFoundException;
 import com.doj0.repository.ProductRepository;
 import com.doj0.util.SkuGenerator;
@@ -19,6 +22,7 @@ import lombok.RequiredArgsConstructor;
 public class ProductService {
 
     private final ProductRepository productRepository;
+    private final StockMovementService stockMovementService;
     private final ProductValidator productValidator;
 
     public List<Product> getAllProducts() {
@@ -120,7 +124,15 @@ public class ProductService {
         }
 
         if (dto.getQuantity() != null) {
-            // TODO call createStockMovement
+            stockMovementService.createMovement(
+                new CreateMovementDto(
+                    sku, 
+                    product.getQuantity() < dto.getQuantity()
+                        ? StockMovementType.STOCK_IN
+                        : StockMovementType.STOCK_OUT,
+                    dto.getQuantity()
+                )
+            );
 
             product.setQuantity(dto.getQuantity());
         }
@@ -136,24 +148,50 @@ public class ProductService {
         return productRepository.save(product);
     } 
 
-    public Product updateProductQuantity(String sku, int newQuantity) {
+    public Product addProductQuantity(String sku, int quantity) {
         Product product = productRepository.findProductBySku(sku)
             .orElseThrow(() -> 
                 new ProductNotFoundException()
             );
         
-        productValidator.validateUpdateStockQuantity(newQuantity);
+        productValidator.validateUpdateStockQuantity(quantity);
 
-        if (product.getQuantity() == newQuantity) {
-            throw new IllegalArgumentException(
-                "Product quantity is already set to " + 
+        int newQuantity = product.getQuantity() + quantity;
+
+        product.setQuantity(newQuantity);
+        stockMovementService.createMovement(
+            new CreateMovementDto(
+                sku, 
+                StockMovementType.STOCK_IN, 
                 newQuantity
+            )
+        );
+
+        return productRepository.save(product);
+    }
+
+    public Product reduceProductQuantity(String sku, int quantity) {
+        Product product = productRepository.findProductBySku(sku)
+            .orElseThrow(() -> 
+                new ProductNotFoundException()
             );
+        
+        productValidator.validateUpdateStockQuantity(quantity);
+
+        int newQuantity = product.getQuantity() - quantity;
+
+        if (newQuantity < 0) {
+            throw new InsufficientStockException();
         }
 
         product.setQuantity(newQuantity);
-
-        // TODO call createStockMovement
+        stockMovementService.createMovement(
+            new CreateMovementDto(
+                sku, 
+                StockMovementType.STOCK_OUT, 
+                newQuantity
+            )
+        );
 
         return productRepository.save(product);
     }
