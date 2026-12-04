@@ -46,6 +46,6 @@ public class ProductSpecification {
         return product ->
             product.getName().equalsIgnoreCase(name) &&
             product.getCategory() == category && 
-            product.getSku() != sku;
+            !product.getSku().equals(sku);
     }
 }
