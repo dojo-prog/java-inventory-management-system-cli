@@ -1,13 +1,17 @@
 package com.doj0.service;
 
 import java.time.LocalDateTime;
+import java.util.Comparator;
 import java.util.List;
 
+import com.doj0.domain.enums.SortOrder;
 import com.doj0.domain.enums.StockMovementType;
 import com.doj0.domain.model.StockMovement;
 import com.doj0.dto.input.CreateMovementDto;
 import com.doj0.exception.StockMovementNotFoundException;
 import com.doj0.repository.StockMovementRepository;
+import com.doj0.sorting.StockMovementSorter;
+import com.doj0.util.Sorter;
 
 import lombok.RequiredArgsConstructor;
 
@@ -17,7 +21,22 @@ public class StockMovementService {
     private final StockMovementRepository movementRepository;
 
     public List<StockMovement> getAllMovements() {
-        return  movementRepository.getAllMovements();
+        return  movementRepository.getAllMovements()
+            .stream()
+            .sorted(StockMovementSorter.BY_TIMESTAMP)
+            .toList();
+    }
+
+    public List<StockMovement> getMovementsByTimestamp(SortOrder order) {
+        Comparator<StockMovement> sorting = Sorter.getSorting(
+            StockMovementSorter.BY_TIMESTAMP,
+            order 
+        );
+        
+        return movementRepository.getAllMovements()
+            .stream()
+            .sorted(sorting)
+            .toList();
     }
 
     public List<StockMovement> getMovementsByPastDays(int days) {
