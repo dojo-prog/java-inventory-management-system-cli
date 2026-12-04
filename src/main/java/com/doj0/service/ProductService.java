@@ -201,6 +201,8 @@ public class ProductService {
             product.setCategory(newCategory);
         }
 
+        product.setUpdatedAt(LocalDateTime.now());
+
         return productRepository.save(product);
     } 
 
