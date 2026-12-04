@@ -123,14 +123,15 @@ public class ProductService {
             )
         ) {
             throw new DuplicateProductException();
-        }
+        } 
 
         Product newProduct = new Product(
             generateProductSku(dto.getName()), 
             dto.getName().trim(),
-            dto.getDescription().length() == 0 
-                ? null 
-                : dto.getDescription().trim(),
+            dto.getDescription() == null || 
+                dto.getDescription().isBlank()
+                    ? null 
+                    : dto.getDescription().trim(),
             dto.getPrice(),
             dto.getQuantity(),
             dto.getReorderThreshold(),
@@ -174,7 +175,7 @@ public class ProductService {
             product.setName(newName);
         }
 
-        if (dto.getDescription() != null || !dto.getDescription().isBlank()) {
+        if (dto.getDescription() != null && !dto.getDescription().isBlank()) {
             product.setDescription(dto.getDescription());
         }
 
@@ -182,14 +183,23 @@ public class ProductService {
             product.setPrice(dto.getPrice());
         }
 
-        if (dto.getQuantity() != null) {
+        if (
+            dto.getQuantity() != null &&
+            product.getQuantity() != dto.getQuantity()
+        ) {
+            StockMovementType type = product.getQuantity() < dto.getQuantity()
+                ? StockMovementType.STOCK_IN
+                : StockMovementType.STOCK_OUT;
+                
+            int quantity = product.getQuantity() < dto.getQuantity()
+                ? product.getQuantity() + dto.getQuantity()
+                : product.getQuantity() - dto.getQuantity();
+
             stockMovementService.createMovement(
                 new CreateMovementDto(
                     sku, 
-                    product.getQuantity() < dto.getQuantity()
-                        ? StockMovementType.STOCK_IN
-                        : StockMovementType.STOCK_OUT,
-                    dto.getQuantity()
+                    type,
+                    quantity
                 )
             );
 
@@ -224,7 +234,7 @@ public class ProductService {
             new CreateMovementDto(
                 sku, 
                 StockMovementType.STOCK_IN, 
-                newQuantity
+                quantity
             )
         );
 
@@ -250,7 +260,7 @@ public class ProductService {
             new CreateMovementDto(
                 sku, 
                 StockMovementType.STOCK_OUT, 
-                newQuantity
+                quantity
             )
         );
 
@@ -321,7 +331,7 @@ public class ProductService {
         int count = 1;
 
         while (productRepository.existsBySku(sku)) {
-            sku += String.format("-%2d", count);
+            sku += String.format("-%02d", count);
             count++;
         }
         
