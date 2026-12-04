@@ -118,7 +118,7 @@ public class ProductService {
 
         if (
             productRepository.existsByNameAndCategory(
-                dto.getName(), 
+                dto.getName().trim(), 
                 dto.getCategory()
             )
         ) {
@@ -192,7 +192,7 @@ public class ProductService {
                 : StockMovementType.STOCK_OUT;
                 
             int quantity = product.getQuantity() < dto.getQuantity()
-                ? product.getQuantity() + dto.getQuantity()
+                ? dto.getQuantity() - product.getQuantity()
                 : product.getQuantity() - dto.getQuantity();
 
             stockMovementService.createMovement(
