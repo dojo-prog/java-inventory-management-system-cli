@@ -1,9 +1,11 @@
 package com.doj0.service;
 
 import java.time.LocalDateTime;
+import java.util.Comparator;
 import java.util.List;
 
 import com.doj0.domain.enums.ProductCategory;
+import com.doj0.domain.enums.SortOrder;
 import com.doj0.domain.enums.StockMovementType;
 import com.doj0.domain.model.Product;
 import com.doj0.dto.input.CreateMovementDto;
@@ -13,7 +15,9 @@ import com.doj0.exception.DuplicateProductException;
 import com.doj0.exception.InsufficientStockException;
 import com.doj0.exception.ProductNotFoundException;
 import com.doj0.repository.ProductRepository;
+import com.doj0.sorting.ProductSorter;
 import com.doj0.util.SkuGenerator;
+import com.doj0.util.Sorter;
 import com.doj0.validation.ProductValidator;
 
 import lombok.RequiredArgsConstructor;
@@ -26,7 +30,10 @@ public class ProductService {
     private final ProductValidator productValidator;
 
     public List<Product> getAllProducts() {
-        return productRepository.getAllProducts();
+        return productRepository.getAllProducts()
+            .stream()
+            .sorted(ProductSorter.BY_CREATED_AT.reversed())
+            .toList();
     }
 
     public List<Product> getProductsByCategory(
@@ -52,6 +59,55 @@ public class ProductService {
             .orElseThrow(() -> 
                 new ProductNotFoundException()
             );
+    }
+
+    public List<Product> getProductSortedByName(SortOrder order) {
+
+        Comparator<Product> sorting = Sorter.getSorting(
+            ProductSorter.BY_NAME,
+             order
+        );
+
+        return productRepository.getAllProducts()
+            .stream()
+            .sorted(sorting)
+            .toList();
+    } 
+
+    public List<Product> getProductSortedByPrice(SortOrder order) {
+        Comparator<Product> sorting = Sorter.getSorting(
+            ProductSorter.BY_PRICE,
+            order
+        );
+
+        return productRepository.getAllProducts()
+            .stream()
+            .sorted(sorting)
+            .toList();
+    }
+
+    public List<Product> getProductSortedByQuantity(SortOrder order) {
+        Comparator<Product> sorting = Sorter.getSorting(
+            ProductSorter.BY_QUANTITY,
+            order
+        );
+
+        return productRepository.getAllProducts()
+            .stream()
+            .sorted(sorting)
+            .toList();
+    }
+
+    public List<Product> getProductSortedByCreatedAt(SortOrder order) {
+        Comparator<Product> sorting = Sorter.getSorting(
+            ProductSorter.BY_CREATED_AT,
+            order
+        );
+
+        return productRepository.getAllProducts()
+            .stream()
+            .sorted(sorting)
+            .toList();
     }
 
     public Product createProduct(CreateProductInputDto dto) {
