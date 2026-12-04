@@ -39,6 +39,15 @@ public class StockMovementService {
             .toList();
     }
 
+    public List<StockMovement> getProductMovementHistory(String sku) {
+        return getAllMovements().stream()
+            .filter(sm -> 
+                sm.getProductSku().equals(sku)
+            )
+            .sorted(StockMovementSorter.BY_TIMESTAMP)
+            .toList();
+    }
+
     public List<StockMovement> getMovementsByPastDays(int days) {
         return movementRepository.getMovementByPastDays(days);
     }
