@@ -1,8 +1,11 @@
 package com.doj0.service;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 import com.doj0.domain.enums.ProductCategory;
 import com.doj0.domain.enums.SortOrder;
@@ -260,6 +263,57 @@ public class ProductService {
         }
     }
     
+    // Reports Based
+
+    public BigDecimal getTotalInventoryValue() {
+        
+        return productRepository.getAllProducts()
+            .stream()
+            .map(p ->
+                p.getPrice().multiply(
+                    BigDecimal.valueOf(p.getQuantity())
+                )
+            )
+            .reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+    
+    public long getProductCount() {
+        return productRepository.getAllProducts()
+            .stream()
+            .count();
+    }
+
+    public long getTotalStockQuantity() {
+        return productRepository.getAllProducts()
+            .stream()
+            .mapToLong(Product::getQuantity)
+            .sum();
+    }
+
+    public Map<ProductCategory, Long> getProductCountByCategory() {
+        return productRepository.getAllProducts()
+            .stream()
+            .collect(Collectors.groupingBy(
+                Product::getCategory,
+                Collectors.counting()
+            ));
+    }
+
+    public Map<ProductCategory, BigDecimal> getInventoryValueByCategory() {
+        return productRepository.getAllProducts()
+            .stream()
+            .collect(Collectors.groupingBy(
+                Product::getCategory,
+                Collectors.reducing(
+                    BigDecimal.ZERO,
+                    p -> p.getPrice().multiply(
+                        BigDecimal.valueOf(p.getQuantity())
+                    ),
+                    BigDecimal::add
+                )
+            ));
+    }    
+
     // Helper
 
     public String generateProductSku(String name) {
